@@ -38,4 +38,3 @@ def close_db(error):
 @app.route('/register')
 def register():
  return render_template('broken_page.html')
-
