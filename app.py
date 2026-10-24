@@ -35,7 +35,6 @@ def close_db(error):
  db.commit()
 @app.route('/')
  return render_template('index.html')
+@app.route('/register')
 def register():
-@app.route('/login')
- return render_template('login.html')
-
+ return render_template('broken_page.html')
