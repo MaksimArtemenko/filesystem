@@ -27,14 +27,62 @@ def init_db():
 
 init_db()
 
+@app.before_request
+def load_logged_in_user():
+    user_id = session.get('user_id')
+    if user_id is None:
+        g.user = None
+    else:
+        g.user = get_db().execute(
+            'SELECT * FROM user WHERE id = ?', (user_id,)
+        ).fetchone()
+
+@app.route('/logout')
+def logout():
+    session.clear()
+    return redirect(url_for('index'))
+
+
 @app.route('/')
 def index():
     return render_template('index.html')
 
-@app.route('/register')
+@app.route('/register', methods=('GET', 'POST'))
 def register():
-    return render_template('register.html')
+    if request.method == 'POST':
+        username = request.form['username']
+        password = request.form['password']
+        db = get_db()
 
-@app.route('/login')
+        if not username or not password:
+            return "Помилка: Необхідно ввести логін та пароль."
+
+        try:
+            db.execute(
+                "INSERT INTO user (username, password_hash) VALUES (?, ?)",
+                (username, generate_password_hash(password)),
+            )
+            db.commit()
+        except db.IntegrityError:
+            return f"Ім’я користувача {username} вже зайняте."
+        return redirect(url_for('login'))
+
+@app.route('/login', methods=('GET', 'POST'))
 def login():
+    if request.method == 'POST':
+        username = request.form['username']
+        password = request.form['password']
+        db = get_db()
+        user = db.execute(
+            'SELECT * FROM user WHERE username = ?', (username,)
+        ).fetchone()
+
+        if user is None or not check_password_hash(user['password_hash'], password):
+            return "Невірний логін або пароль."
+
+        session.clear()
+        session['user_id'] = user['id']
+        return redirect(url_for('index'))
+
     return render_template('login.html')
+
