@@ -31,9 +31,26 @@ init_db()
 def index():
     return render_template('index.html')
 
-@app.route('/register')
+@app.route('/register', methods=('GET', 'POST'))
 def register():
-    return render_template('register.html')
+    if request.method == 'POST':
+        username = request.form['username']
+        password = request.form['password']
+        db = get_db()
+
+        if not username or not password:
+            return "Помилка: Необхідно ввести логін та пароль."
+
+        try:
+            db.execute(
+                "INSERT INTO user (username, password_hash) VALUES (?, ?)",
+                (username, generate_password_hash(password)),
+            )
+            db.commit()
+        except db.IntegrityError:
+            return f"Ім’я користувача {username} вже зайняте."
+        return redirect(url_for('login'))
+
 
 @app.route('/login')
 def login():
